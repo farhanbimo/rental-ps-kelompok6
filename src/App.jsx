@@ -33,6 +33,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('denah'); // 'denah' | 'riwayat' | 'database'
   const [filterStatus, setFilterStatus] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterPendapatan, setFilterPendapatan] = useState('hari_ini'); // 'hari_ini' | 'semua'
 
   // State Slide-Over Drawer Kasir
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -360,11 +361,20 @@ export default function App() {
     }
   };
 
-  // Statistik Ringkas
+  // Statistik Ringkas & Filter Pendapatan (Hari Ini vs Semua)
   const totalTersedia = konsol.filter((k) => k.status_konsol === 'Tersedia').length;
   const totalMain = konsol.filter((k) => k.status_konsol === 'Main di Tempat').length;
   const totalDisewa = konsol.filter((k) => k.status_konsol === 'Disewa').length;
-  const totalOmzet = transaksi.reduce((acc, item) => acc + (item.total_bayar || 0), 0);
+
+  const todayStr = new Date().toLocaleDateString('en-CA'); // Format YYYY-MM-DD sesuai waktu lokal
+  const totalOmzet = transaksi
+    .filter((item) => {
+      if (filterPendapatan === 'semua') return true;
+      if (!item.tgl_trx) return false;
+      const trxDate = new Date(item.tgl_trx).toLocaleDateString('en-CA');
+      return trxDate === todayStr;
+    })
+    .reduce((acc, item) => acc + (Number(item.total_bayar) || 0), 0);
 
   // Filter Konsol untuk Denah
   const filteredKonsol = konsol.filter((k) => {
@@ -508,13 +518,40 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-[#2D31FA] text-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] rounded-2xl p-4 flex items-center justify-between">
-            <div>
+          {/* KARTU TOTAL PENDAPATAN DENGAN FILTER HARI INI / SEMUA */}
+          <div className="bg-[#2D31FA] text-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] rounded-2xl p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-extrabold uppercase text-blue-200">Total Pendapatan</p>
-              <p className="text-xl md:text-2xl font-black mt-1">{formatRp(totalOmzet)}</p>
+              <div className="flex items-center bg-[#111318]/40 p-0.5 rounded-lg border border-white/20 text-[10px] font-black">
+                <button
+                  type="button"
+                  onClick={() => setFilterPendapatan('hari_ini')}
+                  className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                    filterPendapatan === 'hari_ini'
+                      ? 'bg-white text-[#2D31FA]'
+                      : 'text-blue-100 hover:text-white'
+                  }`}
+                >
+                  Hari Ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterPendapatan('semua')}
+                  className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                    filterPendapatan === 'semua'
+                      ? 'bg-white text-[#2D31FA]'
+                      : 'text-blue-100 hover:text-white'
+                  }`}
+                >
+                  Semua
+                </button>
+              </div>
             </div>
-            <div className="w-11 h-11 rounded-xl bg-white/15 border-2 border-[#111318] flex items-center justify-center text-white">
-              <Sparkles className="w-6 h-6" />
+            <div className="flex items-center justify-between mt-1.5">
+              <p className="text-xl md:text-2xl font-black">{formatRp(totalOmzet)}</p>
+              <div className="w-9 h-9 rounded-xl bg-white/15 border-2 border-[#111318] flex items-center justify-center text-white shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
             </div>
           </div>
         </section>
